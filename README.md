@@ -13,6 +13,7 @@ All system parameters, utilisation targets, and rate-card pricing live in a sing
 - **Frontend**: Next.js (App Router, TypeScript, Tailwind CSS, Recharts) running on **Vercel (PaaS)**. Vercel is a Platform as a Service because it builds, deploys, and scales our Next.js app without us managing servers or the OS.
 - **Backend**: Stateless Next.js API Routes (`/api/health`, `/api/estimate`, `/api/scenarios`, `/api/scenarios/[id]`) running on **Vercel Serverless Functions (PaaS)**.
 - **Database**: PostgreSQL running on **Neon (Managed DB / PaaS)** via `DATABASE_URL`. Neon manages database provisioning, storage, and scaling automatically.
+- ![CloudWise architecture diagram](docs/architecture.png)
 
 ### Assumptions
 - Reserved IaaS fleet is sized for the peak hour and billed for all 720 hours/month.
@@ -64,9 +65,9 @@ curl -X POST http://localhost:3000/api/estimate \
 ```
 
 ## 7. Important Links
-- **Live App**: `<VERCEL_APP_URL>`
-- **GitHub Repository**: `<GITHUB_REPO_URL>`
-- **Health Endpoint**: `<VERCEL_APP_URL>/api/health`
+- **Live App**: `https://cloudwise-azure.vercel.app/`
+- **GitHub Repository**: `https://github.com/Soul-Prime96/Cloudwise`
+- **Health Endpoint**: `https://cloudwise-azure.vercel.app/api/health`
 
 ## 8. Declaration
 This is my own individual work done in the 48 hours. I used AI tools: Claude (planning, prompts and review) and Antigravity (code generation). I can explain every file.
