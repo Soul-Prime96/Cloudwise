@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CloudWise
 
-## Getting Started
+## 1. Project Overview
+CloudWise recommends cloud service and deployment models and compares monthly costs with elasticity simulations.
 
-First, run the development server:
+## 2. System Parameters
+All system parameters, utilisation targets, and rate-card pricing live in a single file: [src/config.ts](src/config.ts).
 
+## 3. Technical Architecture
+- **Frontend**: Next.js (App Router, TypeScript, Tailwind CSS, Recharts) running on **Vercel (PaaS)**. Vercel is a Platform as a Service because it builds, deploys, and scales our Next.js app without us managing servers or the OS.
+- **Backend**: Stateless Next.js API Routes (`/api/health`, `/api/estimate`, `/api/scenarios`, `/api/scenarios/[id]`) running on **Vercel Serverless Functions (PaaS)**.
+- **Database**: PostgreSQL running on **Neon (Managed DB / PaaS)** via `DATABASE_URL`. Neon manages database provisioning, storage, and scaling automatically.
+
+## 4. Proof of Zero Cost
+- **Vercel Hobby Tier**: Free hosting, HTTPS, and serverless functions (no credit card required).
+- **Neon Free Tier**: Free serverless Postgres database (no credit card required).
+- **Open-Source Stack**: Next.js, React, Tailwind CSS, Recharts, and Vitest are all free and open source.
+
+## 5. Scaling to 800 Users
+- **What fails first**: At 800 concurrent users, **Neon free-tier connection limits** and **Vercel free-tier serverless function quotas/concurrency** are the first bottlenecks.
+- **How serverless and pooling handle it**:
+  - **Stateless Serverless Functions**: Because CloudWise stores no in-memory session state, Vercel can scale function instances horizontally per request.
+  - **Neon Serverless Driver & Connection Pooling**: `@neondatabase/serverless` uses HTTP/WebSocket-friendly pooled connections so short-lived serverless functions do not exhaust Postgres connection slots.
+
+## 6. Setup and API
+1. Copy `.env.example` to `.env.local` and set `ROLL_NO` and `DATABASE_URL`.
+2. Install dependencies: `npm install`
+3. Run database migration: `npm run db:migrate`
+4. Start dev server: `npm run dev`
+5. Run unit tests: `npm test`
+
+### API Endpoints
+- `GET /api/health` — Returns `{ roll_no, problem: 2, commit }`.
+- `POST /api/estimate` — Validates workload JSON and returns `{ recommendation, costs, elasticity }`.
+- `GET /api/scenarios` — Lists saved scenarios.
+- `POST /api/scenarios` — Saves a scenario and returns `{ id }`.
+- `GET /api/scenarios/[id]` — Fetches a saved scenario by ID.
+
+Example `curl` for `POST /api/estimate`:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+curl -X POST http://localhost:3000/api/estimate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "users": 100,
+    "traffic": [10,10,10,10,10,10,20,40,80,120,150,160,140,150,160,140,100,80,50,30,20,15,10,10],
+    "storageGB": 50,
+    "dataOutGB": 20,
+    "needsOSControl": false,
+    "dataOnCampus": false
+  }'
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 7. Important Links
+- **Live App**: `<VERCEL_APP_URL>`
+- **GitHub Repository**: `<GITHUB_REPO_URL>`
+- **Health Endpoint**: `<VERCEL_APP_URL>/api/health`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 8. Declaration
+I declare that this project was built for the college hackathon using only free-tier services and original/open-source code, and I can explain every file in the repository.
