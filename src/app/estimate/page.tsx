@@ -45,6 +45,9 @@ export default function EstimatePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EstimateResponse | null>(null);
+  const [scenarioName, setScenarioName] = useState("My Workload");
+  const [saving, setSaving] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   function handleTrafficChange(hour: number, raw: string) {
     const num = raw === "" ? 0 : Number(raw);
@@ -61,6 +64,7 @@ export default function EstimatePage() {
     }
 
     setLoading(true);
+    setSavedId(null);
     try {
       const res = await fetch("/api/estimate", {
         method: "POST",
@@ -84,6 +88,33 @@ export default function EstimatePage() {
       setError("Network error while calling /api/estimate.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSaveScenario() {
+    if (!result) return;
+    setError(null);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/scenarios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: scenarioName,
+          workload: { users, traffic, storageGB, dataOutGB, needsOSControl, dataOnCampus },
+          result,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Failed to save scenario.");
+        return;
+      }
+      setSavedId(data.id);
+    } catch {
+      setError("Network error while saving scenario.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -242,6 +273,35 @@ export default function EstimatePage() {
 
       {result && (
         <div className="space-y-8">
+          {/* Save Scenario */}
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={scenarioName}
+                onChange={(e) => setScenarioName(e.target.value)}
+                placeholder="Scenario name"
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              />
+              <button
+                type="button"
+                onClick={handleSaveScenario}
+                disabled={saving}
+                className="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {saving ? "Saving..." : "Save scenario"}
+              </button>
+            </div>
+            {savedId && (
+              <a
+                href={`/scenario/${savedId}`}
+                className="text-sm font-medium text-emerald-700 underline"
+              >
+                View saved scenario &rarr;
+              </a>
+            )}
+          </section>
+
           {/* Recommendation Card */}
           <section className="rounded-lg border border-emerald-200 bg-emerald-50 p-5">
             <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
