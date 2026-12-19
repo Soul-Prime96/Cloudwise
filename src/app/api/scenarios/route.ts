@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSql } from "@/lib/db";
+import { calculateMonthlyCosts, simulateElasticity } from "@/lib/engine";
+import { recommendModels } from "@/lib/recommend";
+import { validateWorkload } from "@/lib/validate";
 
 export async function GET() {
   try {
@@ -25,13 +28,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const { name, workload, result } = (body ?? {}) as Record<string, unknown>;
+  const { name, workload } = (body ?? {}) as Record<string, unknown>;
   if (typeof name !== "string" || name.trim().length === 0) {
     return NextResponse.json({ error: "Scenario name is required." }, { status: 400 });
   }
-  if (!workload || typeof workload !== "object" || !result || typeof result !== "object") {
-    return NextResponse.json({ error: "workload and result objects are required." }, { status: 400 });
+
+  const { data: validWorkload, error } = validateWorkload(workload);
+  if (!validWorkload) {
+    return NextResponse.json({ error }, { status: 400 });
   }
+
+  // Always compute result on the server; ignore any client-sent result.
+  const result = {
+    recommendation: recommendModels(validWorkload),
+    costs: calculateMonthlyCosts(validWorkload),
+    elasticity: simulateElasticity(validWorkload),
+  };
 
   // Non-guessable, shareable UUID
   const id = crypto.randomUUID();
@@ -40,7 +52,7 @@ export async function POST(request: Request) {
     const sql = getSql();
     await sql`
       INSERT INTO scenarios (id, name, workload, result)
-      VALUES (${id}, ${name.trim()}, ${JSON.stringify(workload)}::jsonb, ${JSON.stringify(result)}::jsonb)
+      VALUES (${id}, ${name.trim()}, ${JSON.stringify(validWorkload)}::jsonb, ${JSON.stringify(result)}::jsonb)
     `;
     return NextResponse.json({ id }, { status: 201 });
   } catch (err) {
