@@ -4,7 +4,8 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/estimate", label: "Estimate" },
   { href: "/how-we-decide", label: "How we decide" },
-  { href: "/scenarios", label: "Scenarios" },
+  { href: "/scenarios", label: "My scenarios" },
+  { href: "/compare", label: "Compare" },
 ] as const;
 
 export function Navbar() {

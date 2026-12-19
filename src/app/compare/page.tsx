@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ComparePicker } from "@/components/ComparePicker";
 import { getSql } from "@/lib/db";
 import type { ElasticityResult, MonthlyCostResult, WorkloadInput } from "@/lib/engine";
 import type { RecommendationResult } from "@/lib/recommend";
@@ -37,15 +38,26 @@ export default async function ComparePage({
   const { a, b } = await searchParams;
 
   if (!a || !b) {
+    let options: { id: string; name: string }[] = [];
+    try {
+      const sql = getSql();
+      options = (await sql`
+        SELECT id, name
+        FROM scenarios
+        ORDER BY created_at DESC
+        LIMIT 50
+      `) as { id: string; name: string }[];
+    } catch {
+      options = [];
+    }
+
     return (
       <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
         <h1 className="text-xl font-bold text-slate-900">Compare Scenarios</h1>
         <p className="text-sm text-slate-600">
-          Provide two scenario IDs via <code className="rounded bg-slate-100 px-1">?a=ID&amp;b=ID</code>.
+          Pick two saved scenarios below to compare them side by side.
         </p>
-        <Link href="/scenarios" className="text-sm font-medium text-emerald-700 underline">
-          Pick scenarios to compare
-        </Link>
+        <ComparePicker scenarios={options} />
       </div>
     );
   }

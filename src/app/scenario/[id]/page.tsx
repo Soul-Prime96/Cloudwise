@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteScenarioButton } from "@/components/DeleteScenarioButton";
 import { getSql } from "@/lib/db";
 import type { ElasticityResult, MonthlyCostResult, WorkloadInput } from "@/lib/engine";
 import type { RecommendationResult } from "@/lib/recommend";
@@ -81,12 +82,15 @@ export default async function ScenarioDetailPage({
             ID: {scenario.id} &middot; Saved {new Date(scenario.created_at).toLocaleString()}
           </p>
         </div>
-        <Link
-          href="/scenarios"
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          All Scenarios
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/scenarios"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            All Scenarios
+          </Link>
+          <DeleteScenarioButton id={scenario.id} />
+        </div>
       </div>
 
       <section className="rounded-lg border border-emerald-200 bg-emerald-50 p-5">

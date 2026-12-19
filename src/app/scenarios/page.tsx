@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface ScenarioListItem {
   id: string;
@@ -20,20 +20,31 @@ export default function ScenariosPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const loadScenarios = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/scenarios");
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Failed to load scenarios.");
+      } else {
+        setScenarios(data.scenarios ?? []);
+      }
+    } catch {
+      setError("Network error while loading scenarios.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("/api/scenarios")
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (!ok) {
-          setError(data.error ?? "Failed to load scenarios.");
-        } else {
-          setScenarios(data.scenarios ?? []);
-        }
-      })
-      .catch(() => setError("Network error while loading scenarios."))
-      .finally(() => setLoading(false));
-  }, []);
+    loadScenarios();
+  }, [loadScenarios]);
 
   function toggleSelect(id: string) {
     setSelected((prev) => {
@@ -41,6 +52,30 @@ export default function ScenariosPage() {
       if (prev.length >= 2) return [prev[1], id];
       return [...prev, id];
     });
+  }
+
+  async function handleDelete(id: string, name: string) {
+    setDeletingId(id);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(`/api/scenarios/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Failed to delete scenario.");
+        return;
+      }
+      setConfirmDeleteId(null);
+      setSelected((prev) => prev.filter((item) => item !== id));
+      setStatusMessage(`Deleted scenario "${name}".`);
+      await loadScenarios();
+    } catch {
+      setError("Network error while deleting scenario.");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -52,15 +87,29 @@ export default function ScenariosPage() {
             Select any two scenarios to compare side by side.
           </p>
         </div>
-        {selected.length === 2 && (
+        {selected.length === 2 ? (
           <Link
             href={`/compare?a=${selected[0]}&b=${selected[1]}`}
             className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
           >
-            Compare Selected (2)
+            Compare selected
           </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="rounded-md bg-slate-300 px-4 py-2 text-sm font-medium text-slate-500 cursor-not-allowed"
+          >
+            Compare selected
+          </button>
         )}
       </div>
+
+      {statusMessage && (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          {statusMessage}
+        </div>
+      )}
 
       {loading && <p className="text-sm text-slate-500">Loading scenarios...</p>}
       {error && (
@@ -107,12 +156,44 @@ export default function ScenariosPage() {
                   </div>
                 </div>
               </label>
-              <Link
-                href={`/scenario/${s.id}`}
-                className="text-sm font-medium text-emerald-700 hover:underline"
-              >
-                Open &rarr;
-              </Link>
+
+              <div className="flex items-center gap-3">
+                <Link
+                  href={`/scenario/${s.id}`}
+                  className="text-sm font-medium text-emerald-700 hover:underline"
+                >
+                  Open &rarr;
+                </Link>
+
+                {confirmDeleteId === s.id ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(s.id, s.name)}
+                      disabled={deletingId === s.id}
+                      className="rounded bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      {deletingId === s.id ? "Deleting..." : "Confirm"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      disabled={deletingId === s.id}
+                      className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(s.id)}
+                    className="rounded border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

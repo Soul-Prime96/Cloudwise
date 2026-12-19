@@ -35,12 +35,14 @@ const formatInr = (value: number) =>
   `₹${Math.round(value).toLocaleString("en-IN")}`;
 
 export default function EstimatePage() {
-  const [users, setUsers] = useState(200);
-  const [storageGB, setStorageGB] = useState(100);
-  const [dataOutGB, setDataOutGB] = useState(50);
+  const [users, setUsers] = useState("200");
+  const [storageGB, setStorageGB] = useState("100");
+  const [dataOutGB, setDataOutGB] = useState("50");
   const [needsOSControl, setNeedsOSControl] = useState(false);
   const [dataOnCampus, setDataOnCampus] = useState(false);
-  const [traffic, setTraffic] = useState<number[]>(COLLEGE_ERP_CURVE);
+  const [traffic, setTraffic] = useState<string[]>(
+    COLLEGE_ERP_CURVE.map(String)
+  );
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,15 +52,32 @@ export default function EstimatePage() {
   const [savedId, setSavedId] = useState<string | null>(null);
 
   function handleTrafficChange(hour: number, raw: string) {
-    const num = raw === "" ? 0 : Number(raw);
-    setTraffic((prev) => prev.map((v, i) => (i === hour ? num : v)));
+    setTraffic((prev) => prev.map((v, i) => (i === hour ? raw : v)));
+  }
+
+  function parseNumericField(raw: string): number {
+    return raw.trim() === "" ? 0 : Number(raw);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (users < 0 || storageGB < 0 || dataOutGB < 0 || traffic.some((v) => v < 0 || Number.isNaN(v))) {
+    const parsedUsers = parseNumericField(users);
+    const parsedStorage = parseNumericField(storageGB);
+    const parsedDataOut = parseNumericField(dataOutGB);
+    const parsedTraffic = traffic.map(parseNumericField);
+
+    if (
+      parsedUsers < 0 ||
+      Number.isNaN(parsedUsers) ||
+      parsedStorage < 0 ||
+      Number.isNaN(parsedStorage) ||
+      parsedDataOut < 0 ||
+      Number.isNaN(parsedDataOut) ||
+      parsedTraffic.length !== 24 ||
+      parsedTraffic.some((v) => v < 0 || Number.isNaN(v))
+    ) {
       setError("All numeric inputs must be 0 or greater.");
       return;
     }
@@ -70,10 +89,10 @@ export default function EstimatePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          users,
-          traffic,
-          storageGB,
-          dataOutGB,
+          users: parsedUsers,
+          traffic: parsedTraffic,
+          storageGB: parsedStorage,
+          dataOutGB: parsedDataOut,
           needsOSControl,
           dataOnCampus,
         }),
@@ -91,6 +110,19 @@ export default function EstimatePage() {
     }
   }
 
+  function handleResetEstimate() {
+    setUsers("200");
+    setStorageGB("100");
+    setDataOutGB("50");
+    setNeedsOSControl(false);
+    setDataOnCampus(false);
+    setTraffic(COLLEGE_ERP_CURVE.map(String));
+    setResult(null);
+    setSavedId(null);
+    setScenarioName("My Workload");
+    setError(null);
+  }
+
   async function handleSaveScenario() {
     if (!result) return;
     setError(null);
@@ -101,7 +133,14 @@ export default function EstimatePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: scenarioName,
-          workload: { users, traffic, storageGB, dataOutGB, needsOSControl, dataOnCampus },
+          workload: {
+            users: parseNumericField(users),
+            traffic: traffic.map(parseNumericField),
+            storageGB: parseNumericField(storageGB),
+            dataOutGB: parseNumericField(dataOutGB),
+            needsOSControl,
+            dataOnCampus,
+          },
           result,
         }),
       });
@@ -170,8 +209,8 @@ export default function EstimatePage() {
               type="number"
               min={0}
               value={users}
-              onChange={(e) => setUsers(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              onChange={(e) => setUsers(e.target.value)}
+              className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400"
             />
           </label>
           <label className="block text-sm">
@@ -180,8 +219,8 @@ export default function EstimatePage() {
               type="number"
               min={0}
               value={storageGB}
-              onChange={(e) => setStorageGB(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              onChange={(e) => setStorageGB(e.target.value)}
+              className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400"
             />
           </label>
           <label className="block text-sm">
@@ -190,8 +229,8 @@ export default function EstimatePage() {
               type="number"
               min={0}
               value={dataOutGB}
-              onChange={(e) => setDataOutGB(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              onChange={(e) => setDataOutGB(e.target.value)}
+              className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400"
             />
           </label>
         </div>
@@ -225,14 +264,14 @@ export default function EstimatePage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setTraffic(COLLEGE_ERP_CURVE)}
+                onClick={() => setTraffic(COLLEGE_ERP_CURVE.map(String))}
                 className="rounded-md border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
                 College ERP
               </button>
               <button
                 type="button"
-                onClick={() => setTraffic(FOOD_DELIVERY_CURVE)}
+                onClick={() => setTraffic(FOOD_DELIVERY_CURVE.map(String))}
                 className="rounded-md border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
                 Food delivery
@@ -249,7 +288,7 @@ export default function EstimatePage() {
                   min={0}
                   value={val}
                   onChange={(e) => handleTrafficChange(hour, e.target.value)}
-                  className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-xs text-slate-900"
+                  className="mt-0.5 w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-900 placeholder:text-gray-400"
                 />
               </label>
             ))}
@@ -281,7 +320,7 @@ export default function EstimatePage() {
                 value={scenarioName}
                 onChange={(e) => setScenarioName(e.target.value)}
                 placeholder="Scenario name"
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 placeholder:text-gray-400"
               />
               <button
                 type="button"
@@ -293,12 +332,21 @@ export default function EstimatePage() {
               </button>
             </div>
             {savedId && (
-              <a
-                href={`/scenario/${savedId}`}
-                className="text-sm font-medium text-emerald-700 underline"
-              >
-                View saved scenario &rarr;
-              </a>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={`/scenario/${savedId}`}
+                  className="text-sm font-medium text-emerald-700 underline"
+                >
+                  View saved scenario &rarr;
+                </a>
+                <button
+                  type="button"
+                  onClick={handleResetEstimate}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Start a new estimate
+                </button>
+              </div>
             )}
           </section>
 
